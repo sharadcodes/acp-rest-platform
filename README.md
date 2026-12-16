@@ -7,7 +7,7 @@ A minimal, self-hostable, pure-Rust REST + SSE gateway and Astryx React Chat UI 
 | Agent ID | CLI / Adapter | Command |
 |---|---|---|
 | `agy` | Antigravity CLI | `agy acp` |
-| `codex` (`gcodex`) | OpenAI Codex CLI | `npx -y @agentclientprotocol/codex-acp` |
+| `codex` | OpenAI Codex CLI | `npx -y @agentclientprotocol/codex-acp` |
 | `claude` | Claude Code | `npx -y @agentclientprotocol/claude-agent-acp` |
 | `opencode` | OpenCode | `opencode acp` |
 
@@ -98,7 +98,7 @@ curl -s -X POST http://localhost:3000/sessions \
 | Agent | In Docker Image | Tested | Untested |
 |---|---|---|---|
 | `agy` | Yes (`/root/.local/bin/agy`) | OAuth login (`POST /agents/agy/login` + code submit), `initialize`, `session/new`, multi-repo GitHub clone, `session/prompt`, `auto_approve` tool call (`ls -la`), `/sessions/{id}/history`, async `DELETE /sessions/{id}` | `interactive` permission approval flow, Bitbucket private clone, `session/cancel` mid-turn |
-| `codex` (`gcodex`) | Yes (`/usr/local/bin/codex-acp`) | Host E2E (`initialize`, `session/new`, `session/prompt` $\rightarrow$ `end_turn`, `DELETE /sessions/{id}`) | Live run inside Docker container, `POST /agents/codex/login`, tool calls & interactive permissions |
+| `codex` | Yes (`/usr/local/bin/codex-acp`) | Host E2E (`initialize`, `session/new`, `session/prompt` $\rightarrow$ `end_turn`, `DELETE /sessions/{id}`) | Live run inside Docker container, `POST /agents/codex/login`, tool calls & interactive permissions |
 | `claude` | Yes (`/usr/local/bin/claude-agent-acp`) | Binary installed in image, listed in `GET /agents` | Live session creation, `claude auth login` / `ANTHROPIC_API_KEY`, prompt execution, tool calls |
 | `opencode` | Yes (`/usr/local/bin/opencode`) | Binary installed in image, listed in `GET /agents` | Live session creation (`opencode acp`), `opencode auth login`, prompt execution, tool calls |
 

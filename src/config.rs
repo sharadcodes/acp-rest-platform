@@ -96,21 +96,19 @@ impl AppConfig {
         })
     }
 
-    /// Resolve an agent by ID, supporting `gcodex` as an alias for `codex` if not overridden.
+    /// Resolve an agent by ID.
     #[allow(dead_code)]
     pub fn resolve_agent(&self, id: &str) -> Option<&AgentSpec> {
         resolve_agent_in_map(&self.agents, id)
     }
 }
 
-/// Resolve an agent by ID in an agent map, supporting `gcodex` as an alias for `codex`.
+/// Resolve an agent by ID in an agent map.
 pub fn resolve_agent_in_map<'a>(
     agents: &'a HashMap<String, AgentSpec>,
     id: &str,
 ) -> Option<&'a AgentSpec> {
-    agents
-        .get(id)
-        .or_else(|| (id == "gcodex").then(|| agents.get("codex")).flatten())
+    agents.get(id)
 }
 
 fn non_empty_env(key: &str) -> Option<String> {
@@ -185,7 +183,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn resolves_gcodex_alias() {
+    fn resolves_default_agents() {
         let cfg = AppConfig {
             bind_addr: "127.0.0.1:3000".into(),
             api_key: None,
@@ -194,9 +192,10 @@ mod tests {
             agents: default_agents(),
             git_credentials: GitCredentials::default(),
         };
-        assert_eq!(cfg.resolve_agent("gcodex").map(|a| a.id.as_str()), Some("codex"));
+        assert_eq!(cfg.resolve_agent("codex").map(|a| a.id.as_str()), Some("codex"));
         assert_eq!(cfg.resolve_agent("agy").map(|a| a.id.as_str()), Some("agy"));
         assert_eq!(cfg.resolve_agent("claude").map(|a| a.id.as_str()), Some("claude"));
+        assert_eq!(cfg.resolve_agent("opencode").map(|a| a.id.as_str()), Some("opencode"));
     }
 }
 
