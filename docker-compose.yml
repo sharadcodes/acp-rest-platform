@@ -1,0 +1,22 @@
+services:
+  acp-rest-platform:
+    build:
+      context: .
+      # Optional: install extra CLIs at build time
+      # args:
+      #   CUSTOM_INSTALL_CMD: "npm install -g some-cli"
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    environment:
+      BIND_ADDR: "0.0.0.0:3000"
+      WORKSPACES_DIR: "/data/workspaces"
+    volumes:
+      - acp_auth:/root
+      - acp_workspaces:/data/workspaces
+    restart: unless-stopped
+
+volumes:
+  acp_auth:
+  acp_workspaces:
