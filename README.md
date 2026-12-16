@@ -107,3 +107,7 @@ curl -s -X POST http://localhost:3000/sessions \
 - **Verified**: `cargo test` (4 unit tests), Astryx React 19 UI build (`npx tsc --noEmit && npm run build`), `GET /`, `GET /health`, `API_KEY` bearer auth (`401`/`200`), full `/agents` CRUD (`GET`/`POST`/`PUT`/`DELETE`), multi-repo GitHub cloning (`octocat/Hello-World`, `octocat/Spoon-Knife`), `GET /sessions/{id}/repos/status`, `GET /sessions/{id}/history`, async `DELETE /sessions/{id}` (`202 Accepted`).
 - **Untested**: Private Bitbucket cloning with `BITBUCKET_TOKEN` / `BITBUCKET_APP_PASSWORD`, custom `AGENTS_CONFIG` file loading in production, and `CUSTOM_INSTALL_CMD` Docker build arg.
 
+## Contributing & License
+
+Contributions are welcome—see [CONTRIBUTING.md](CONTRIBUTING.md). Licensed under the [MIT License](LICENSE).
+
