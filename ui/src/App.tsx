@@ -1,80 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
-import { Card } from "@astryxdesign/core/Card";
-import {
-  ChatComposer,
-  ChatLayout,
-  ChatMessage,
-  ChatMessageBubble,
-  ChatMessageList,
-  ChatSystemMessage,
-  ChatToolCalls,
-  type ChatToolCallItem,
-  type ChatToolCallStatus,
-} from "@astryxdesign/core/Chat";
-import { EmptyState } from "@astryxdesign/core/EmptyState";
+import type { ChatToolCallItem } from "@astryxdesign/core/Chat";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
-import { Markdown } from "@astryxdesign/core/Markdown";
-import { Selector } from "@astryxdesign/core/Selector";
-import { Heading, Text } from "@astryxdesign/core/Text";
-import { TextInput } from "@astryxdesign/core/TextInput";
-
-interface AgentSpec {
-  id: string;
-  name: string;
-}
-
-interface SessionSummary {
-  id: string;
-  agent: string;
-  acp_session_id: string;
-  cwd: string;
-  repos: Array<{ provider: string; repo: string }>;
-  permission_mode: string;
-}
-
-interface RepoRow {
-  key: number;
-  provider: "github" | "bitbucket";
-  repo: string;
-  branch: string;
-  dir: string;
-}
-
-interface LoginState {
-  login_id: string;
-  agent: string;
-  status: "pending" | "completed" | "failed";
-  urls: string[];
-  output: string;
-}
-
-interface PermissionRequest {
-  perm_id: string;
-  params: {
-    toolCall?: unknown;
-    options?: Array<{ optionId: string; name?: string }>;
-  };
-}
-
-type ChatEntry =
-  | { id: string; kind: "user"; text: string }
-  | { id: string; kind: "assistant"; text: string; toolCalls: ChatToolCallItem[] }
-  | { id: string; kind: "system"; label: string; divider?: boolean };
-
-function mapToolStatus(status?: string): ChatToolCallStatus {
-  switch (status) {
-    case "completed":
-      return "complete";
-    case "failed":
-      return "error";
-    case "pending":
-      return "pending";
-    default:
-      return "running";
-  }
-}
+import { Heading } from "@astryxdesign/core/Text";
+import { AgentPanel } from "./components/AgentPanel";
+import { ChatPanel } from "./components/ChatPanel";
+import { WorkspacePanel } from "./components/WorkspacePanel";
+import {
+  mapToolStatus,
+  type AgentSpec,
+  type ChatEntry,
+  type LoginState,
+  type PermissionRequest,
+  type RepoRow,
+  type SessionSummary,
+} from "./types";
 
 export default function App() {
   const [apiKey, setApiKey] = useState("");
@@ -394,8 +335,7 @@ export default function App() {
       headers: authHeaders(),
     });
     const data = await res.json();
-    const md =
-      "```json\n" + JSON.stringify(data, null, 2) + "\n```";
+    const md = "```json\n" + JSON.stringify(data, null, 2) + "\n```";
     setEntries((prev) => [
       ...prev,
       { id: nextId(), kind: "assistant", text: md, toolCalls: [] },
@@ -452,301 +392,50 @@ export default function App() {
           </HStack>
         </HStack>
 
-        <Card>
-          <VStack gap={3}>
-            <HStack gap={2} align="end" wrap="wrap">
-              <div style={{ flex: 1, minWidth: 220 }}>
-                <TextInput
-                  label="API Key (optional Bearer token)"
-                  type="password"
-                  value={apiKey}
-                  onChange={setApiKey}
-                  placeholder="Leave blank if API_KEY is unset"
-                />
-              </div>
-              <Button label="Refresh Agents" variant="secondary" clickAction={loadAgents} />
-            </HStack>
+        <AgentPanel
+          apiKey={apiKey}
+          onApiKeyChange={setApiKey}
+          agents={agents}
+          selectedAgent={selectedAgent}
+          onSelectAgent={setSelectedAgent}
+          permMode={permMode}
+          onSelectPermMode={setPermMode}
+          onRefreshAgents={loadAgents}
+          onStartLogin={startLogin}
+          loginState={loginState}
+          loginCode={loginCode}
+          onLoginCodeChange={setLoginCode}
+          onSubmitLoginCode={submitLoginCode}
+        />
 
-            <HStack gap={2} align="end" wrap="wrap">
-              <div style={{ flex: 1, minWidth: 220 }}>
-                <Selector
-                  label="Agent"
-                  value={selectedAgent}
-                  onChange={(val) => setSelectedAgent(String(val))}
-                  options={agents.map((a) => ({ value: a.id, label: `${a.id} — ${a.name}` }))}
-                />
-              </div>
-              <div style={{ minWidth: 180 }}>
-                <Selector
-                  label="Permission Mode"
-                  value={permMode}
-                  onChange={(val) => setPermMode(String(val))}
-                  options={[
-                    { value: "auto_approve", label: "auto_approve" },
-                    { value: "interactive", label: "interactive" },
-                  ]}
-                />
-              </div>
-              <Button label="Login Agent (OAuth)" variant="secondary" clickAction={startLogin} />
-            </HStack>
+        <WorkspacePanel
+          repos={repos}
+          onAddRepo={addRepo}
+          onUpdateRepo={updateRepo}
+          onRemoveRepo={removeRepo}
+          sessionId={sessionId}
+          busy={busy}
+          onCreateSession={createSession}
+          onDeleteSession={deleteSessionById}
+          onCheckRepoStatus={checkRepoStatus}
+          activeSessions={activeSessions}
+          onRefreshSessions={loadSessions}
+          onSelectSession={selectSession}
+        />
 
-            {loginState && (
-              <Card variant="muted">
-                <VStack gap={2}>
-                  <HStack gap={2} align="center">
-                    <Text weight="semibold">Login Status:</Text>
-                    <Badge
-                      variant={
-                        loginState.status === "completed"
-                          ? "success"
-                          : loginState.status === "failed"
-                            ? "error"
-                            : "info"
-                      }
-                      label={loginState.status}
-                    />
-                  </HStack>
-                  {loginState.urls.map((u) => (
-                    <a key={u} href={u} target="_blank" rel="noreferrer" style={{ color: "#60a5fa", wordBreak: "break-all" }}>
-                      {u}
-                    </a>
-                  ))}
-                  {loginState.status === "pending" && loginState.login_id && (
-                    <HStack gap={2} align="end">
-                      <div style={{ flex: 1 }}>
-                        <TextInput
-                          label="Auth Code or Callback URL"
-                          placeholder="Paste auth code or callback URL here..."
-                          value={loginCode}
-                          onChange={setLoginCode}
-                        />
-                      </div>
-                      <Button label="Submit Code" variant="primary" clickAction={submitLoginCode} />
-                    </HStack>
-                  )}
-                  <pre className="terminal-log">{loginState.output}</pre>
-                </VStack>
-              </Card>
-            )}
-          </VStack>
-        </Card>
-
-        <Card>
-          <VStack gap={3}>
-            <HStack justify="between" align="center">
-              <Heading level={3}>Multi-Repo Workspace (GitHub &amp; Bitbucket)</Heading>
-              <Button label="+ Add Repo" variant="secondary" clickAction={addRepo} />
-            </HStack>
-
-            {repos.map((r) => (
-              <HStack key={r.key} gap={2} align="end" wrap="wrap">
-                <div style={{ width: 130 }}>
-                  <Selector
-                    label="Provider"
-                    value={r.provider}
-                    onChange={(v) => updateRepo(r.key, { provider: v as "github" | "bitbucket" })}
-                    options={[
-                      { value: "github", label: "github" },
-                      { value: "bitbucket", label: "bitbucket" },
-                    ]}
-                  />
-                </div>
-                <div style={{ flex: 2, minWidth: 200 }}>
-                  <TextInput
-                    label="Repository"
-                    placeholder="owner/repo or git URL"
-                    value={r.repo}
-                    onChange={(val) => updateRepo(r.key, { repo: val })}
-                  />
-                </div>
-                <div style={{ width: 130 }}>
-                  <TextInput
-                    label="Branch"
-                    placeholder="optional"
-                    value={r.branch}
-                    onChange={(val) => updateRepo(r.key, { branch: val })}
-                  />
-                </div>
-                <div style={{ width: 120 }}>
-                  <TextInput
-                    label="Dir"
-                    placeholder="optional"
-                    value={r.dir}
-                    onChange={(val) => updateRepo(r.key, { dir: val })}
-                  />
-                </div>
-                <Button label="Remove" variant="ghost" clickAction={() => removeRepo(r.key)} />
-              </HStack>
-            ))}
-
-            <HStack gap={2} wrap="wrap">
-              <Button
-                label="Create Session"
-                variant="primary"
-                isLoading={busy}
-                clickAction={createSession}
-              />
-              <Button
-                label="Delete Session + Data"
-                variant="destructive"
-                isDisabled={!sessionId}
-                clickAction={() => {
-                  if (sessionId) void deleteSessionById(sessionId);
-                }}
-              />
-              <Button
-                label="Git Status"
-                variant="secondary"
-                isDisabled={!sessionId}
-                clickAction={checkRepoStatus}
-              />
-            </HStack>
-          </VStack>
-        </Card>
-
-        <Card>
-          <VStack gap={3}>
-            <HStack justify="between" align="center">
-              <Heading level={3}>Active Sessions ({activeSessions.length})</Heading>
-              <Button label="Refresh Sessions" variant="secondary" clickAction={loadSessions} />
-            </HStack>
-            {activeSessions.length === 0 ? (
-              <Text color="secondary">No active sessions.</Text>
-            ) : (
-              activeSessions.map((s) => (
-                <Card key={s.id} variant={s.id === sessionId ? "default" : "muted"}>
-                  <HStack justify="between" align="center" wrap="wrap" gap={2}>
-                    <VStack gap={1}>
-                      <HStack gap={2} align="center">
-                        <Text weight="semibold">{s.id.slice(0, 8)}</Text>
-                        <Badge variant="info" label={s.agent} />
-                        <Badge variant="neutral" label={s.permission_mode} />
-                        {s.id === sessionId && <Badge variant="success" label="attached" />}
-                      </HStack>
-                      <Text size="sm" color="secondary">
-                        {s.repos.length > 0
-                          ? `Repos: ${s.repos.map((r) => `${r.provider}:${r.repo}`).join(", ")}`
-                          : `Workspace: ${s.cwd}`}
-                      </Text>
-                    </VStack>
-                    <HStack gap={2}>
-                      <Button
-                        label={s.id === sessionId ? "Attached" : "Attach"}
-                        variant="secondary"
-                        isDisabled={s.id === sessionId}
-                        clickAction={() => selectSession(s)}
-                      />
-                      <Button
-                        label="Delete + Data"
-                        variant="destructive"
-                        clickAction={() => deleteSessionById(s.id)}
-                      />
-                    </HStack>
-                  </HStack>
-                </Card>
-              ))
-            )}
-          </VStack>
-        </Card>
-
-        <Card>
-          {showRaw ? (
-            <pre className="terminal-log" style={{ maxHeight: 520 }}>
-              {JSON.stringify(rawEvents, null, 2)}
-            </pre>
-          ) : (
-            <div style={{ height: 520, display: "flex", flexDirection: "column" }}>
-              <ChatLayout
-                emptyState={
-                  <EmptyState
-                    title="No messages yet"
-                    description="Create or attach a session, then send a message below."
-                  />
-                }
-                composer={
-                  <VStack gap={2}>
-                    {pendingPerm && (
-                      <Card variant="muted">
-                        <VStack gap={2}>
-                          <Text weight="semibold">Permission Requested</Text>
-                          <pre className="terminal-log">
-                            {JSON.stringify(pendingPerm.params?.toolCall || pendingPerm.params, null, 2)}
-                          </pre>
-                          <HStack gap={2} wrap="wrap">
-                            {(pendingPerm.params?.options || []).map((o) => (
-                              <Button
-                                key={o.optionId}
-                                label={o.name || o.optionId}
-                                variant="primary"
-                                clickAction={() => resolvePerm(o.optionId, false)}
-                              />
-                            ))}
-                            <Button
-                              label="Cancel"
-                              variant="destructive"
-                              clickAction={() => resolvePerm(null, true)}
-                            />
-                          </HStack>
-                        </VStack>
-                      </Card>
-                    )}
-                    <ChatComposer
-                      value={prompt}
-                      onChange={setPrompt}
-                      onSubmit={sendPrompt}
-                      onStop={cancelTurn}
-                      isStopShown={isStreaming}
-                      isDisabled={!sessionId}
-                      placeholder={
-                        sessionId
-                          ? "Message the ACP agent..."
-                          : "Create or attach a session to start chatting"
-                      }
-                    />
-                  </VStack>
-                }
-              >
-                {entries.length > 0 && (
-                  <ChatMessageList>
-                    {entries.map((entry) => {
-                      if (entry.kind === "system") {
-                        return (
-                          <ChatSystemMessage
-                            key={entry.id}
-                            variant={entry.divider ? "divider" : "default"}
-                          >
-                            {entry.label}
-                          </ChatSystemMessage>
-                        );
-                      }
-                      if (entry.kind === "user") {
-                        return (
-                          <ChatMessage key={entry.id} sender="user">
-                            <ChatMessageBubble>
-                              <Markdown>{entry.text}</Markdown>
-                            </ChatMessageBubble>
-                          </ChatMessage>
-                        );
-                      }
-                      return (
-                        <ChatMessage key={entry.id} sender="assistant">
-                          {entry.toolCalls.length > 0 && (
-                            <ChatToolCalls calls={entry.toolCalls} />
-                          )}
-                          {entry.text && (
-                            <ChatMessageBubble variant="ghost">
-                              <Markdown>{entry.text}</Markdown>
-                            </ChatMessageBubble>
-                          )}
-                        </ChatMessage>
-                      );
-                    })}
-                  </ChatMessageList>
-                )}
-              </ChatLayout>
-            </div>
-          )}
-        </Card>
+        <ChatPanel
+          showRaw={showRaw}
+          rawEvents={rawEvents}
+          entries={entries}
+          pendingPerm={pendingPerm}
+          onResolvePerm={resolvePerm}
+          prompt={prompt}
+          onPromptChange={setPrompt}
+          onSendPrompt={sendPrompt}
+          onCancelTurn={cancelTurn}
+          isStreaming={isStreaming}
+          sessionId={sessionId}
+        />
       </VStack>
     </div>
   );

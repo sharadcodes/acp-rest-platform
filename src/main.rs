@@ -1,10 +1,12 @@
 mod acp;
-mod api;
 mod config;
 mod repos;
+mod routes;
+mod state;
 
-use crate::api::{AppState, build_router};
 use crate::config::AppConfig;
+use crate::routes::build_router;
+use crate::state::AppState;
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
