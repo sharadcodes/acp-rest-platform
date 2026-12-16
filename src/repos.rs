@@ -132,7 +132,11 @@ fn resolve_dir_name(spec: &RepoSpec) -> Result<String, String> {
 
 fn build_urls(spec: &RepoSpec, creds: &GitCredentials) -> Result<(String, String), String> {
     let repo = spec.repo.trim();
-    if repo.starts_with("http://") || repo.starts_with("https://") || repo.starts_with("git@") {
+    if repo.starts_with("http://")
+        || repo.starts_with("https://")
+        || repo.starts_with("git@")
+        || repo.starts_with("file://")
+    {
         return Ok((repo.to_string(), repo.to_string()));
     }
 
