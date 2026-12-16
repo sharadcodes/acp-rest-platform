@@ -18,7 +18,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && npm install -g \
         @agentclientprotocol/codex-acp \
         @agentclientprotocol/claude-agent-acp \
-        @google/gemini-cli \
         opencode-ai \
     && npm cache clean --force \
     && if [ -n "$CUSTOM_INSTALL_CMD" ]; then sh -c "$CUSTOM_INSTALL_CMD"; fi

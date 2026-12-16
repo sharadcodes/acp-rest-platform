@@ -165,19 +165,6 @@ fn default_agents() -> HashMap<String, AgentSpec> {
     );
 
     map.insert(
-        "gemini".to_string(),
-        AgentSpec {
-            id: "gemini".to_string(),
-            name: "Gemini CLI".to_string(),
-            command: "gemini".to_string(),
-            args: vec!["--acp".to_string()],
-            env: HashMap::new(),
-            login_command: None,
-            login_args: Vec::new(),
-        },
-    );
-
-    map.insert(
         "opencode".to_string(),
         AgentSpec {
             id: "opencode".to_string(),
@@ -187,19 +174,6 @@ fn default_agents() -> HashMap<String, AgentSpec> {
             env: HashMap::new(),
             login_command: None,
             login_args: vec!["auth".to_string(), "login".to_string()],
-        },
-    );
-
-    map.insert(
-        "goose".to_string(),
-        AgentSpec {
-            id: "goose".to_string(),
-            name: "Goose".to_string(),
-            command: "goose".to_string(),
-            args: vec!["acp".to_string()],
-            env: HashMap::new(),
-            login_command: None,
-            login_args: vec!["configure".to_string()],
         },
     );
 

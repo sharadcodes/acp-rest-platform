@@ -9,9 +9,7 @@ A minimal, self-hostable, pure-Rust REST + SSE gateway and Astryx React Chat UI 
 | `agy` | Antigravity CLI | `agy acp` |
 | `codex` (`gcodex`) | OpenAI Codex CLI | `npx -y @agentclientprotocol/codex-acp` |
 | `claude` | Claude Code | `npx -y @agentclientprotocol/claude-agent-acp` |
-| `gemini` | Gemini CLI | `gemini --acp` |
 | `opencode` | OpenCode | `opencode acp` |
-| `goose` | Goose | `goose acp` |
 
 Custom agents can be added via `AGENTS_CONFIG` (`agents.json`) or dynamically at runtime via `POST /agents`.
 
@@ -21,7 +19,7 @@ Custom agents can be added via `AGENTS_CONFIG` (`agents.json`) or dynamically at
    ```bash
    cp .env.example .env
    ```
-2. Start the platform (includes `agy`, `codex-acp`, `claude-agent-acp`, `gemini`, `opencode`, and persistent auth/workspace volumes):
+2. Start the platform (includes `agy`, `codex-acp`, `claude-agent-acp`, `opencode`, and persistent auth/workspace volumes):
    ```bash
    docker compose up -d
    ```
@@ -102,9 +100,7 @@ curl -s -X POST http://localhost:3000/sessions \
 | `agy` | Yes (`/root/.local/bin/agy`) | OAuth login (`POST /agents/agy/login` + code submit), `initialize`, `session/new`, multi-repo GitHub clone, `session/prompt`, `auto_approve` tool call (`ls -la`), `/sessions/{id}/history`, async `DELETE /sessions/{id}` | `interactive` permission approval flow, Bitbucket private clone, `session/cancel` mid-turn |
 | `codex` (`gcodex`) | Yes (`/usr/local/bin/codex-acp`) | Host E2E (`initialize`, `session/new`, `session/prompt` $\rightarrow$ `end_turn`, `DELETE /sessions/{id}`) | Live run inside Docker container, `POST /agents/codex/login`, tool calls & interactive permissions |
 | `claude` | Yes (`/usr/local/bin/claude-agent-acp`) | Binary installed in image, listed in `GET /agents` | Live session creation, `claude auth login` / `ANTHROPIC_API_KEY`, prompt execution, tool calls |
-| `gemini` | Yes (`/usr/local/bin/gemini`) | Binary installed in image, listed in `GET /agents` | Live session creation (`gemini --acp`), `GEMINI_API_KEY` auth, prompt execution, tool calls |
 | `opencode` | Yes (`/usr/local/bin/opencode`) | Binary installed in image, listed in `GET /agents` | Live session creation (`opencode acp`), `opencode auth login`, prompt execution, tool calls |
-| `goose` | No (use `CUSTOM_INSTALL_CMD`) | Listed in `GET /agents` | Binary installation, live session creation (`goose acp`), prompt execution, tool calls |
 
 ### Platform & UI
 
