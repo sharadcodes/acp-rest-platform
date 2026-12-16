@@ -92,3 +92,20 @@ curl -s -X POST http://localhost:3000/sessions \
     ]
   }'
 ```
+
+## Tested E2E
+
+The following flows have been verified:
+
+- **Rust Unit Tests (`cargo test`)**: Agent alias resolution (`gcodex` $\rightarrow$ `codex`), GitHub/Bitbucket URL & token generation, path traversal rejection on repo directories, and ACP `allow_always` / `allow_once` permission selection.
+- **Host CLI (`codex` / `gcodex`)**: End-to-end session creation (`initialize` + `session/new`), prompt execution (`stopReason: end_turn`), and session teardown against `@agentclientprotocol/codex-acp`.
+- **Docker Image (`acp-rest-platform:latest`)**: Multi-stage build with Node 22 and pre-installed `agy`, `codex-acp`, `claude-agent-acp`, `gemini`, and `opencode` binaries verified in `PATH`.
+- **Docker E2E (REST + Multi-Repo + `agy` + History + Async Cleanup)**:
+  - Astryx React 19 UI (`GET /`) and health check (`GET /health`)
+  - Bearer `API_KEY` enforcement (`401 Unauthorized` without token, `200 OK` with token)
+  - Full `/agents` CRUD (`GET`, `POST`, `PUT`, `DELETE`) and interactive `agy` Google OAuth login (`POST /agents/agy/login` + `POST /agents/logins/{login_id}/input`)
+  - Multi-repo GitHub cloning (`octocat/Hello-World`, `octocat/Spoon-Knife`) and `GET /sessions/{id}/repos/status`
+  - `agy` tool execution (`ls -la`) with `auto_approve` permission handling (`stopReason: end_turn`)
+  - Session event recording & replay via `GET /sessions/{id}/history`
+  - Asynchronous `DELETE /sessions/{id}` (`202 Accepted`) cleaning up the subprocess, workspace directory, and per-session Antigravity data while preserving OAuth login tokens
+
