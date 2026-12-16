@@ -93,19 +93,21 @@ curl -s -X POST http://localhost:3000/sessions \
   }'
 ```
 
-## Tested E2E
+## Tested vs. Untested Matrix
 
-The following flows have been verified:
+### Agents
 
-- **Rust Unit Tests (`cargo test`)**: Agent alias resolution (`gcodex` $\rightarrow$ `codex`), GitHub/Bitbucket URL & token generation, path traversal rejection on repo directories, and ACP `allow_always` / `allow_once` permission selection.
-- **Host CLI (`codex` / `gcodex`)**: End-to-end session creation (`initialize` + `session/new`), prompt execution (`stopReason: end_turn`), and session teardown against `@agentclientprotocol/codex-acp`.
-- **Docker Image (`acp-rest-platform:latest`)**: Multi-stage build with Node 22 and pre-installed `agy`, `codex-acp`, `claude-agent-acp`, `gemini`, and `opencode` binaries verified in `PATH`.
-- **Docker E2E (REST + Multi-Repo + `agy` + History + Async Cleanup)**:
-  - Astryx React 19 UI (`GET /`) and health check (`GET /health`)
-  - Bearer `API_KEY` enforcement (`401 Unauthorized` without token, `200 OK` with token)
-  - Full `/agents` CRUD (`GET`, `POST`, `PUT`, `DELETE`) and interactive `agy` Google OAuth login (`POST /agents/agy/login` + `POST /agents/logins/{login_id}/input`)
-  - Multi-repo GitHub cloning (`octocat/Hello-World`, `octocat/Spoon-Knife`) and `GET /sessions/{id}/repos/status`
-  - `agy` tool execution (`ls -la`) with `auto_approve` permission handling (`stopReason: end_turn`)
-  - Session event recording & replay via `GET /sessions/{id}/history`
-  - Asynchronous `DELETE /sessions/{id}` (`202 Accepted`) cleaning up the subprocess, workspace directory, and per-session Antigravity data while preserving OAuth login tokens
+| Agent | In Docker Image | Tested | Untested |
+|---|---|---|---|
+| `agy` | Yes (`/root/.local/bin/agy`) | OAuth login (`POST /agents/agy/login` + code submit), `initialize`, `session/new`, multi-repo GitHub clone, `session/prompt`, `auto_approve` tool call (`ls -la`), `/sessions/{id}/history`, async `DELETE /sessions/{id}` | `interactive` permission approval flow, Bitbucket private clone, `session/cancel` mid-turn |
+| `codex` (`gcodex`) | Yes (`/usr/local/bin/codex-acp`) | Host E2E (`initialize`, `session/new`, `session/prompt` $\rightarrow$ `end_turn`, `DELETE /sessions/{id}`) | Live run inside Docker container, `POST /agents/codex/login`, tool calls & interactive permissions |
+| `claude` | Yes (`/usr/local/bin/claude-agent-acp`) | Binary installed in image, listed in `GET /agents` | Live session creation, `claude auth login` / `ANTHROPIC_API_KEY`, prompt execution, tool calls |
+| `gemini` | Yes (`/usr/local/bin/gemini`) | Binary installed in image, listed in `GET /agents` | Live session creation (`gemini --acp`), `GEMINI_API_KEY` auth, prompt execution, tool calls |
+| `opencode` | Yes (`/usr/local/bin/opencode`) | Binary installed in image, listed in `GET /agents` | Live session creation (`opencode acp`), `opencode auth login`, prompt execution, tool calls |
+| `goose` | No (use `CUSTOM_INSTALL_CMD`) | Listed in `GET /agents` | Binary installation, live session creation (`goose acp`), prompt execution, tool calls |
+
+### Platform & UI
+
+- **Verified**: `cargo test` (4 unit tests), Astryx React 19 UI build (`npx tsc --noEmit && npm run build`), `GET /`, `GET /health`, `API_KEY` bearer auth (`401`/`200`), full `/agents` CRUD (`GET`/`POST`/`PUT`/`DELETE`), multi-repo GitHub cloning (`octocat/Hello-World`, `octocat/Spoon-Knife`), `GET /sessions/{id}/repos/status`, `GET /sessions/{id}/history`, async `DELETE /sessions/{id}` (`202 Accepted`).
+- **Untested**: Private Bitbucket cloning with `BITBUCKET_TOKEN` / `BITBUCKET_APP_PASSWORD`, custom `AGENTS_CONFIG` file loading in production, and `CUSTOM_INSTALL_CMD` Docker build arg.
 
